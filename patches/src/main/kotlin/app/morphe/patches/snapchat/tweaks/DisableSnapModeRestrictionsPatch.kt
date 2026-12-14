@@ -1,21 +1,23 @@
 package app.morphe.patches.snapchat.tweaks
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import app.morphe.util.addInstructionsToEnd
-import app.morphe.util.classDefBy
+import com.android.tools.smali.dexlib2.Opcode
 
 /**
  * Port of SnapEnhance "DisableSnapModeRestrictions".
  *
  * com.snapchat.client.messaging.SnapModeInfo is one of Snapchat's generated data classes:
- * its name, and its field names, are NOT obfuscated (they come from a schema compiler), so we
- * look the class up directly by name instead of using a fingerprint.
- *
- * SnapEnhance hooked every constructor AFTER it ran and nulled mSelfDestructSnapDurationMs via
- * reflection. We do the same thing in bytecode: write null to that field just before each
- * constructor returns.
+ * its name, and its field names, are NOT obfuscated (they come from a schema compiler).
+ * We match every constructor of this class directly by its defining class, without needing
+ * a fingerprint based on strings or parameters.
  */
+object SnapModeInfoConstructorFingerprint : Fingerprint(
+    definingClass = "Lcom/snapchat/client/messaging/SnapModeInfo;",
+    name = "<init>",
+)
+
 @Suppress("unused")
 val disableSnapModeRestrictionsPatch = bytecodePatch(
     name = "Disable Snap Mode restrictions",
@@ -23,18 +25,31 @@ val disableSnapModeRestrictionsPatch = bytecodePatch(
     default = false, // universal patch -> must default to false
 ) {
     execute {
-        val snapModeInfoType = "Lcom/snapchat/client/messaging/SnapModeInfo;"
         val fieldType = "Ljava/lang/Long;"
-        val snapModeInfoClass = classDefBy(snapModeInfoType)
-            ?: throw IllegalStateException("SnapModeInfo class not found")
+        val classType = "Lcom/snapchat/client/messaging/SnapModeInfo;"
 
-        snapModeInfoClass.methods.filter { it.name == "<init>" }.forEach { ctor ->
-            ctor.toMutable().addInstructionsToEnd(
-                """
-                    const/4 v0, 0x0
-                    iput-object v0, p0, $snapModeInfoType->mSelfDestructSnapDurationMs:$fieldType
-                """
-            )
+        SnapModeInfoConstructorFingerprint.matchAll().forEach { match ->
+            val method = match.method
+            val impl = method.implementation ?: return@forEach
+
+            // Grow the register file by one and use the new top register, which is
+            // guaranteed unused, instead of risking an in-use register like v0.
+            val freeReg = impl.registerCount
+            impl.registerCount = freeReg + 1
+
+            impl.instructions.withIndex()
+                .filter { (_, insn) -> insn.opcode == Opcode.RETURN_VOID }
+                .map { it.index }
+                .sortedDescending()
+                .forEach { index ->
+                    method.addInstructions(
+                        index,
+                        """
+                            const/4 v$freeReg, 0x0
+                            iput-object v$freeReg, p0, $classType->mSelfDestructSnapDurationMs:$fieldType
+                        """
+                    )
+                }
         }
     }
 }
