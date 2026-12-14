@@ -16,7 +16,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 val bypassScreenshotDetectionPatch = bytecodePatch(
     name = "Bypass screenshot detection",
     description = "Stops Snapchat from detecting when you take a screenshot.",
-    default = true,
+    default = false,
 ) {
     // TODO: copy the exact compatibleWith(...) format from the template's example patch.
     // Package: com.snapchat.android   Tested against: 14.37.0.41 (beta)
