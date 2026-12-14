@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0** (`main`) · **2 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0** (`main`) · **4 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -19,3 +19,5 @@
 | Patch | Details |
 |---|---|
 | **Bypass screenshot detection** | Stops Snapchat from detecting when you take a screenshot. |
+| **Disable Snap Mode restrictions** | Removes the self-destruct timer restriction on Snap Mode conversations. |
+| **Remove groups locked status** | Marks every group conversation as unlocked. |
