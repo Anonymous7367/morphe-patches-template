@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/Anonymous7367/morphe-patches-template/compare/v1.1.0...v1.1.1) (2026-12-14)
+
+### 🐛 Bug Fixes
+
+* remove stale registerCount line from DisableSnapModeRestrictionsPatch ([90c15ad](https://github.com/Anonymous7367/morphe-patches-template/commit/90c15ad34e35bd66980e335a0fe120c2c63ffa77))
+
 ## [1.1.0](https://github.com/Anonymous7367/morphe-patches-template/compare/v1.0.0...v1.1.0) (2026-12-14)
 
 ### ✨ New Features
