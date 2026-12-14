@@ -1,8 +1,8 @@
 package app.morphe.patches.snapchat.tweaks
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsToEnd
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.util.addInstructionsToEnd
 import app.morphe.util.classDefBy
 
 /**
