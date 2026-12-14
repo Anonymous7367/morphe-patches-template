@@ -1,9 +1,9 @@
 package app.morphe.patches.snapchat.tweaks
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import app.morphe.util.addInstructionsToEnd
-import app.morphe.util.classDefBy
+import com.android.tools.smali.dexlib2.Opcode
 
 /**
  * Port of SnapEnhance "RemoveGroupsLockedStatus".
@@ -13,6 +13,11 @@ import app.morphe.util.classDefBy
  * after every Conversation construction; the real type is the ConversationLockedState enum,
  * so we write a reference to its UNLOCKED constant instead of a string.
  */
+object ConversationConstructorFingerprint : Fingerprint(
+    definingClass = "Lcom/snapchat/client/messaging/Conversation;",
+    name = "<init>",
+)
+
 @Suppress("unused")
 val removeGroupsLockedStatusPatch = bytecodePatch(
     name = "Remove groups locked status",
@@ -22,16 +27,27 @@ val removeGroupsLockedStatusPatch = bytecodePatch(
     execute {
         val conversationType = "Lcom/snapchat/client/messaging/Conversation;"
         val lockedStateType = "Lcom/snapchat/client/messaging/ConversationLockedState;"
-        val conversationClass = classDefBy(conversationType)
-            ?: throw IllegalStateException("Conversation class not found")
 
-        conversationClass.methods.filter { it.name == "<init>" }.forEach { ctor ->
-            ctor.toMutable().addInstructionsToEnd(
-                """
-                    sget-object v0, $lockedStateType->UNLOCKED:$lockedStateType
-                    iput-object v0, p0, $conversationType->mLockedState:$lockedStateType
-                """
-            )
+        ConversationConstructorFingerprint.matchAll().forEach { match ->
+            val method = match.method
+            val impl = method.implementation ?: return@forEach
+
+            val freeReg = impl.registerCount
+            impl.registerCount = freeReg + 1
+
+            impl.instructions.withIndex()
+                .filter { (_, insn) -> insn.opcode == Opcode.RETURN_VOID }
+                .map { it.index }
+                .sortedDescending()
+                .forEach { index ->
+                    method.addInstructions(
+                        index,
+                        """
+                            sget-object v$freeReg, $lockedStateType->UNLOCKED:$lockedStateType
+                            iput-object v$freeReg, p0, $conversationType->mLockedState:$lockedStateType
+                        """
+                    )
+                }
         }
     }
 }
