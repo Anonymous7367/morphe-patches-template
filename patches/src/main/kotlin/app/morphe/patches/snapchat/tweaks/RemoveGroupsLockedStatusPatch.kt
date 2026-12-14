@@ -1,8 +1,9 @@
 package app.morphe.patches.snapchat.tweaks
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsToEnd
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.classDefBy
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.util.classDefBy
 
 /**
  * Port of SnapEnhance "RemoveGroupsLockedStatus".
@@ -19,27 +20,18 @@ val removeGroupsLockedStatusPatch = bytecodePatch(
     default = false, // universal patch -> must default to false
 ) {
     execute {
-        val conversationClass = classDefBy("Lcom/snapchat/client/messaging/Conversation;")
-            ?: throw IllegalStateException("Conversation class not found")
+        val conversationType = "Lcom/snapchat/client/messaging/Conversation;"
         val lockedStateType = "Lcom/snapchat/client/messaging/ConversationLockedState;"
-        val field = conversationClass.fields.first { it.name == "mLockedState" }
+        val conversationClass = classDefBy(conversationType)
+            ?: throw IllegalStateException("Conversation class not found")
 
         conversationClass.methods.filter { it.name == "<init>" }.forEach { ctor ->
-            val mutableCtor = ctor.toMutable()
-            val impl = mutableCtor.implementation ?: return@forEach
-            impl.instructions.withIndex()
-                .filter { (_, insn) -> insn.opcode.name.startsWith("RETURN") }
-                .map { it.index }
-                .sortedDescending()
-                .forEach { index ->
-                    mutableCtor.addInstructions(
-                        index,
-                        """
-                            sget-object v0, $lockedStateType->UNLOCKED:$lockedStateType
-                            iput-object v0, p0, ${field.definingClass}->${field.name}:$lockedStateType
-                        """
-                    )
-                }
+            ctor.toMutable().addInstructionsToEnd(
+                """
+                    sget-object v0, $lockedStateType->UNLOCKED:$lockedStateType
+                    iput-object v0, p0, $conversationType->mLockedState:$lockedStateType
+                """
+            )
         }
     }
 }
