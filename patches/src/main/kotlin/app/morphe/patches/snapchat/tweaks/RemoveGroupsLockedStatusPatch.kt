@@ -32,9 +32,6 @@ val removeGroupsLockedStatusPatch = bytecodePatch(
             val method = match.method
             val impl = method.implementation ?: return@forEach
 
-            val freeReg = impl.registerCount
-            impl.registerCount = freeReg + 1
-
             impl.instructions.withIndex()
                 .filter { (_, insn) -> insn.opcode == Opcode.RETURN_VOID }
                 .map { it.index }
@@ -43,8 +40,8 @@ val removeGroupsLockedStatusPatch = bytecodePatch(
                     method.addInstructions(
                         index,
                         """
-                            sget-object v$freeReg, $lockedStateType->UNLOCKED:$lockedStateType
-                            iput-object v$freeReg, p0, $conversationType->mLockedState:$lockedStateType
+                            sget-object v0, $lockedStateType->UNLOCKED:$lockedStateType
+                            iput-object v0, p0, $conversationType->mLockedState:$lockedStateType
                         """
                     )
                 }
