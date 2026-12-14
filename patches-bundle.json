@@ -1,7 +1,7 @@
 {
-  "created_at": "",
-  "description": "",
-  "download_url": "",
+  "created_at": "2026-12-14T11:31:57",
+  "description": "## 1.0.0 (2026-12-14)\n\n### ✨ New Features\n\n* add Snapchat bypass screenshot detection patch ([724ecbf](https://github.com/Anonymous7367/morphe-patches-template/commit/724ecbf01373d68e94fb851d48808a5a08e6233e))\n\n### 🐛 Bug Fixes\n\n* set screenshot patch default to false ([65be474](https://github.com/Anonymous7367/morphe-patches-template/commit/65be474bc604d6821e09283f25f59bfa5d146c8b))",
+  "download_url": "https://github.com/Anonymous7367/morphe-patches-template/releases/download/v1.0.0/patches-1.0.0.mpp",
   "signature_download_url": "",
-  "version": ""
+  "version": "1.0.0"
 }
